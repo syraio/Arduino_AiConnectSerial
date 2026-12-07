@@ -1,0 +1,2 @@
+AiConnectSerial	KEYWORD1
+toolCount	KEYWORD2
