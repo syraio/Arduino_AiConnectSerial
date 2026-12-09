@@ -6,12 +6,14 @@ This library lets an Arduino sketch register device functions as tools and handl
 
 The first version reads and writes newline-delimited JSON-RPC over an Arduino `Stream`, such as `Serial`. Serial is **not** an MCP client transport, so an AI client cannot connect to the board directly. A host bridge is needed between the board and an MCP client. The AI Connect app does not have this Arduino bridge yet.
 
-This release targets ESP32 boards.
+Use a board with an Arduino `Stream`, C++ standard-library support for `<functional>` and `<vector>`, and enough RAM for tools and JSON messages.
+
+The BasicTools example builds for Raspberry Pi Pico (RP2040) and ESP8266. The classic Arduino Uno (AVR) toolchain lacks `<functional>`, which this library requires.
 
 ## Install in Arduino IDE
 
-1. Install the ESP32 board package in Boards Manager and ArduinoJson 7 in Library Manager.
-2. Use **Sketch → Include Library → Add .ZIP Library** to add `AiConnectSerial-0.1.0.zip`.
+1. Install your board's package in Boards Manager and ArduinoJson 7 in Library Manager.
+2. Use **Sketch → Include Library → Add .ZIP Library** to add the AiConnectSerial ZIP.
 3. Open **File → Examples → AiConnectSerial → BasicTools** and select your board and port.
 
 ## Add a tool
