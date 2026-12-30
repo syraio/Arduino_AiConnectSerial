@@ -1,58 +1,86 @@
 # AiConnectSerial
 
-This library lets an Arduino sketch register device functions as tools and handle MCP JSON-RPC messages. For example, an AI tool can read a sensor or change a device setting.
+AiConnectSerial connects [AiConnectMCP](https://github.com/syraio/Arduino_AiConnectMCP) tools through USB serial or UART. It receives messages from the serial port, passes them to the MCP core, and sends the responses back.
 
-## Important: connect through a host bridge
+Use it when an Arduino is connected to a computer or another device by serial. A host bridge is needed to expose that serial port through MCP. Internet-based AI services, such as ChatGPT or Claude, may also need a remote connection. You do not need a Syra account for this connection.
 
-The first version reads and writes newline-delimited JSON-RPC over an Arduino `Stream`, such as `Serial`. Serial is **not** an MCP client transport, so an AI client cannot connect to the board directly. A host bridge is needed between the board and an MCP client. The AI Connect app does not have this Arduino bridge yet.
+Find the [source code on GitHub](https://github.com/syraio/Arduino_AiConnectSerial) and learn more on [syraio.com](https://syraio.com/).
 
-Use a board with an Arduino `Stream`, C++ standard-library support for `<functional>` and `<vector>`, and enough RAM for tools and JSON messages.
+## What you need
 
-The BasicTools example builds for Raspberry Pi Pico (RP2040) and ESP8266. The classic Arduino Uno (AVR) toolchain lacks `<functional>`, which this library requires.
+- Arduino IDE and a supported board whose toolchain provides `<functional>` and `<vector>`. The classic AVR Arduino Uno toolchain does not provide the required support.
+- ArduinoJson 7, AiConnectMCP and AiConnectSerial.
 
-## Install in Arduino IDE
+## Install
 
-1. Install your board's package in Boards Manager and ArduinoJson 7 in Library Manager.
-2. Use **Sketch → Include Library → Add .ZIP Library** to add the AiConnectSerial ZIP.
-3. Open **File → Examples → AiConnectSerial → BasicTools** and select your board and port.
+1. Install your board package in **Arduino IDE > Tools > Board > Boards Manager**.
+2. Open **Sketch > Include Library > Manage Libraries** and install **ArduinoJson 7**.
+3. Download the AiConnectMCP and AiConnectSerial library ZIPs from their GitHub repositories. Use a release ZIP when available, or **Code > Download ZIP**.
+4. In Arduino IDE, select **Sketch > Include Library > Add .ZIP Library** for each ZIP.
 
-## Add a tool
+## Example: make a hello tool
+
+Copy this sketch into Arduino IDE:
 
 ```cpp
 #include <AiConnectSerial.h>
 
-AiConnectSerial ai_tools;
+AiConnectMCP mcp;
+AiConnectSerial serial(mcp, Serial);
 
-String sayHello(JsonObjectConst arguments) {
-    const char* name = arguments["name"] | "there";
-    return String("Hello, ") + name + "!";
+String sayHello(JsonObjectConst) {
+    return "Hello from Arduino!";
 }
 
 void setup() {
     Serial.begin(115200);
-
-    ai_tools.add(
-        "say_hello",
-        "Say hello to a person.",
-        sayHello,
-        R"({"type":"object","properties":{"name":{"type":"string"}},"required":["name"]})"
-    );
-
-    ai_tools.begin(Serial, "my-arduino", "0.1.0");
+    mcp.addTool("hello", "Say hello", sayHello);
 }
 
 void loop() {
-    ai_tools.loop();
+    serial.loop();
 }
 ```
 
-`add()` takes a unique tool name, a description, a callback, and an optional JSON Schema object for its arguments. The callback returns text that becomes the tool result. Call `loop()` repeatedly so the library can process incoming requests.
+`mcp` holds the tools. `serial` connects them to the Arduino `Serial` port. You can add more tools with `mcp.addTool(...)`.
 
-## Current scope
+## Try it
 
-- Tool registration with JSON Schema inputs.
-- MCP `initialize`, `tools/list`, and `tools/call` JSON-RPC methods.
-- Newline-delimited messages over an Arduino `Stream`.
-- For a direct Wi-Fi connection on ESP32, use AiConnectHTTP. Devices using serial still need a host bridge.
+1. Select your board and port, then upload the sketch.
+2. Open **Tools > Serial Monitor**. Set the speed to **115200** and the line ending to **Newline**.
+3. Send this message to list the tools:
 
-Keep messages and tool results small to fit the board's available memory. Validate arguments in each callback before using them to control hardware.
+   ```json
+   {"jsonrpc":"2.0","id":1,"method":"tools/list"}
+   ```
+
+4. The response should include a tool named `hello`. To call it, send:
+
+   ```json
+   {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"hello","arguments":{}}}
+   ```
+
+The response contains `Hello from Arduino!`. Connecting an AI assistant requires a separate serial-to-MCP host bridge; the AI Connect app does not currently provide one. Keep other log messages off this serial port.
+
+## More examples
+
+Open **File > Examples > AiConnectSerial > BasicTools** for a tool that adds two numbers.
+
+Updating an older sketch? Follow the [migration guide](MIGRATION.md).
+
+## Connect an AI app
+
+A standard AI app cannot connect to this serial port directly. First use a compatible serial-to-MCP host bridge; an internet-based app may also need a remote connection. The AI Connect app does not currently include that bridge.
+
+## AI app setup guides
+
+- [Claude: custom remote connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+- [ChatGPT: connect custom MCP servers](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
+- [VS Code and GitHub Copilot: add MCP servers](https://code.visualstudio.com/docs/agent-customization/mcp-servers)
+- [Gemini CLI: configure MCP servers](https://geminicli.com/docs/tools/mcp-server/)
+
+## References
+
+- [AiConnectSerial source on GitHub](https://github.com/syraio/Arduino_AiConnectSerial)
+- [AiConnectMCP core](https://github.com/syraio/Arduino_AiConnectMCP)
+- [AI Connect website](https://syraio.com/ai-connect/) ? [Syra Technology](https://syraio.com/)
