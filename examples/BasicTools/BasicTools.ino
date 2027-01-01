@@ -1,6 +1,7 @@
 #include <AiConnectSerial.h>
 
-AiConnectSerial ai_tools;
+AiConnectMCP mcp;
+AiConnectSerial aiConnect(mcp, Serial);
 
 String addNumbers(JsonObjectConst arguments) {
     const int first = arguments["a"] | 0;
@@ -11,16 +12,15 @@ String addNumbers(JsonObjectConst arguments) {
 void setup() {
     Serial.begin(115200);
 
-    ai_tools.add(
+    mcp.addTool(
         "add_numbers",
         "Add two whole numbers.",
         addNumbers,
         R"({"type":"object","properties":{"a":{"type":"integer"},"b":{"type":"integer"}},"required":["a","b"]})"
     );
 
-    ai_tools.begin(Serial, "arduino-math", "0.1.0");
 }
 
 void loop() {
-    ai_tools.loop();
+    aiConnect.loop();
 }
